@@ -112,6 +112,19 @@ export class AppState {
     this.update();
   }
 
+  /** Select every one of these sets, or deselect them all when they're all selected already. */
+  toggleSetsSelection(codes: string[]): void {
+    const allSelected = codes.length > 0 && codes.every((c) => this.selectedSetCodes.includes(c));
+    if (allSelected) {
+      const drop = new Set(codes);
+      this.selectedSetCodes = this.selectedSetCodes.filter((c) => !drop.has(c));
+    } else {
+      for (const c of codes) if (!this.selectedSetCodes.includes(c)) this.selectedSetCodes.push(c);
+    }
+    saveSelectedSets(this.selectedSetCodes);
+    this.update();
+  }
+
   goToChecklist(): void {
     if (this.selectedSetCodes.length === 0) return;
     this.view = "checklist";
