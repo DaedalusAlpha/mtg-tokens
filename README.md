@@ -37,7 +37,7 @@ python scripts/build_catalog.py --refresh           # re-download
 Commit the updated `public/catalog.json`. Re-run it when a new set comes out.
 
 > **Status:** verified against live Deckbox on 2026-12-12: 229 `Extras:`
-> editions, 8,181 tokens (3,874 double-sided). The test fixtures in
+> editions, 8,181 tokens (3,871 double-sided; three Wilds of Eldraine role tokens named `A // B` print both halves on one face). The test fixtures in
 > `scripts/tests/fixtures/` are real saved pages. Deckbox names tokens
 > inconsistently (`Cat`, `Token: Ninja`, `Mercenary // Token: Meteorite`), and
 > the catalog keeps those names exactly as Deckbox has them so imports match.
