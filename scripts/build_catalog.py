@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Build public/catalog.json from Deckbox's "Extras:" editions.
+
+Deckbox has no public API, so this reads its HTML pages:
+
+1. https://deckbox.org/editions lists every edition. Token sets are the ones
+   whose name starts with "Extras:" (e.g. "Extras: Foundations (TFDN)"), each
+   linking to /games/mtg/printings?f=z<id>.
+2. Each edition's printings page is a table of Name | Ed./Nr. | Price | Type.
+   Double-sided tokens are a single row named "Front // Back", which is the
+   whole reason we use Deckbox rather than Scryfall.
+
+The names and numbers written to the catalog are Deckbox's own, so the CSV the
+web app exports matches what Deckbox's importer expects.
+
+Usage:
+    pip install -r scripts/requirements.txt
+    python scripts/build_catalog.py                  # all Extras editions
+    python scripts/build_catalog.py --only TFDN TBLB # just these set codes
+    python scripts/build_catalog.py --refresh        # ignore the HTML cache
+
+Fetched pages are cached in scripts/.cache/ so re-runs don't hit Deckbox
+again. Requests are spaced out (--delay) to be polite.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
+
+import requests
+from bs4 import BeautifulSoup, Tag
+
+BASE = "https://deckbox.org"
+EDITIONS_URL = f"{BASE}/editions"
+ROOT = Path(__file__).resolve().parent.parent
+CACHE_DIR = Path(__file__).resolve().parent / ".cache"
+OUT_PATH = ROOT / "public" / "catalog.json"
+USER_AGENT = "mtg-tokens-catalog/0.1 (personal collection tool)"
+
+
+@dataclass
+class Edition:
+    id: str  # Deckbox's f=z<id> value, without the "z"
+    name: str  # e.g. "Extras: Foundations"
+    code: str  # e.g. "TFDN" (may be empty)
+
+
+@dataclass
+class Token:
+    name: str  # Deckbox card name, e.g. "Spirit // Powerstone"
+    edition: str  # Deckbox edition name, e.g. "Extras: The Brothers' War"
+    editionCode: str
+    number: str  # Deckbox "Ed./Nr." value
+    type: str  # e.g. "Token Creature - Spirit" or "Token"
+    doubleFaced: bool
+    printingId: str  # Deckbox ?printing= id, for linking back
+
+
+# ---------------------------------------------------------------- fetching
+
+
+class Fetcher:
+    def __init__(self, delay: float, refresh: bool) -> None:
+        self.delay = delay
+        self.refresh = refresh
+        self.session = requests.Session()
+        self.session.headers["User-Agent"] = USER_AGENT
+        self._last = 0.0
+
+    def get(self, url: str) -> str:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        key = hashlib.sha1(url.encode()).hexdigest()[:16]
+        path = CACHE_DIR / f"{key}.html"
+        if path.exists() and not self.refresh:
+            return path.read_text(encoding="utf-8")
+        wait = self.delay - (time.monotonic() - self._last)
+        if wait > 0:
+            time.sleep(wait)
+        resp = self.session.get(url, timeout=30)
+        self._last = time.monotonic()
+        resp.raise_for_status()
+        path.write_text(resp.text, encoding="utf-8")
+        return resp.text
+
+
+# ----------------------------------------------------------------- parsing
+
+_EDITION_HREF = re.compile(r"/games/mtg/printings\?f=z(\d+)")
+_CODE = re.compile(r"\(([A-Z0-9_]+)\)")
+
+
+def parse_editions(html: str) -> list[Edition]:
+    """Return every "Extras:" edition linked from the editions index."""
+    soup = BeautifulSoup(html, "html.parser")
+    seen: dict[str, Edition] = {}
+    for a in soup.find_all("a", href=_EDITION_HREF):
+        name = a.get_text(" ", strip=True)
+        if not name.startswith("Extras:"):
+            continue
+        m = _EDITION_HREF.search(a["href"])
+        assert m
+        # The set code sits right after the link, e.g. "Extras: Foundations (TFDN)".
+        trailing = a.next_sibling if isinstance(a.next_sibling, str) else ""
+        parent_text = a.parent.get_text(" ", strip=True) if a.parent else ""
+        code_match = _CODE.search(trailing) or _CODE.search(parent_text)
+        seen.setdefault(m.group(1), Edition(m.group(1), name, code_match.group(1) if code_match else ""))
+    return list(seen.values())
+
+
+def _printing_id(href: str) -> str:
+    return parse_qs(urlparse(href).query).get("printing", [""])[0]
+
+
+def parse_printings(html: str, edition: Edition) -> tuple[list[Token], str | None]:
+    """Parse one printings page. Returns (tokens, next_page_url_or_None)."""
+    soup = BeautifulSoup(html, "html.parser")
+    tokens: list[Token] = []
+    for a in soup.find_all("a", href=re.compile(r"/mtg/[^?]+\?printing=\d+")):
+        row = a.find_parent("tr")
+        if not isinstance(row, Tag):
+            continue
+        cells = row.find_all("td")
+        if len(cells) < 2:
+            continue
+        name = a.get_text(" ", strip=True) or unquote(urlparse(a["href"]).path.split("/mtg/", 1)[1])
+        texts = [c.get_text(" ", strip=True) for c in cells]
+        number = next((t for t in texts[1:] if re.fullmatch(r"[0-9]+[a-zA-Z]?", t)), "")
+        # Columns: Name | Ed./Nr. | Price | Type | Mana Cost
+        type_line = texts[3] if len(texts) > 3 else ""
+        tokens.append(
+            Token(
+                name=name,
+                edition=edition.name,
+                editionCode=edition.code,
+                number=number,
+                type=type_line,
+                doubleFaced=" // " in name,
+                printingId=_printing_id(a["href"]),
+            )
+        )
+    next_link = soup.find("a", string=re.compile(r"^\s*(Next|›|»)\s*$"))
+    next_url = urljoin(BASE, next_link["href"]) if isinstance(next_link, Tag) and next_link.get("href") else None
+    return tokens, next_url
+
+
+# -------------------------------------------------------------------- main
+
+
+def build(fetcher: Fetcher, only: set[str] | None) -> list[Token]:
+    editions = parse_editions(fetcher.get(EDITIONS_URL))
+    if only:
+        editions = [e for e in editions if e.code in only]
+    print(f"{len(editions)} Extras editions", file=sys.stderr)
+    out: list[Token] = []
+    for i, ed in enumerate(editions, 1):
+        url: str | None = f"{BASE}/games/mtg/printings?f=z{ed.id}"
+        count = 0
+        pages = 0
+        while url and pages < 50:
+            toks, url = parse_printings(fetcher.get(url), ed)
+            out.extend(toks)
+            count += len(toks)
+            pages += 1
+        print(f"[{i}/{len(editions)}] {ed.name} ({ed.code}): {count}", file=sys.stderr)
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--only", nargs="*", help="limit to these Deckbox set codes, e.g. TFDN")
+    p.add_argument("--delay", type=float, default=1.5, help="seconds between requests (default 1.5)")
+    p.add_argument("--refresh", action="store_true", help="re-download instead of using the cache")
+    p.add_argument("--out", type=Path, default=OUT_PATH)
+    args = p.parse_args(argv)
+
+    tokens = build(Fetcher(args.delay, args.refresh), set(args.only) if args.only else None)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tokens": [asdict(t) for t in tokens]}
+    args.out.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    dfc = sum(t.doubleFaced for t in tokens)
+    print(f"Wrote {len(tokens)} tokens ({dfc} double-sided) to {args.out}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

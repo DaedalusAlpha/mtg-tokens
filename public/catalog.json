@@ -1,0 +1,9 @@
+{
+ "generatedAt": null,
+ "note": "Sample rows only. Run `npm run catalog` to build the real catalog from Deckbox.",
+ "tokens": [
+  {"name": "Spirit", "edition": "Extras: The Brothers' War", "editionCode": "TBRO", "number": "1", "type": "Token Creature - Spirit", "doubleFaced": false, "printingId": "70437"},
+  {"name": "Spirit // Powerstone", "edition": "Extras: The Brothers' War", "editionCode": "TBRO", "number": "13", "type": "Token", "doubleFaced": true, "printingId": "71070"},
+  {"name": "Construct // Powerstone", "edition": "Extras: The Brothers' War", "editionCode": "TBRO", "number": "16", "type": "Token", "doubleFaced": true, "printingId": "71074"}
+ ]
+}

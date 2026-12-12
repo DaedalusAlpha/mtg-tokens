@@ -1,0 +1,22 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #1a1a2e; color: #eee; }
+body { margin: 0; }
+header, footer { position: sticky; background: #16162a; padding: 0.75rem; z-index: 1; }
+header { top: 0; }
+footer { bottom: 0; display: flex; gap: 0.5rem; align-items: center; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+footer #summary { flex: 1; }
+h1 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+input[type="search"] { width: 100%; box-sizing: border-box; font-size: 1rem; padding: 0.6rem; border-radius: 8px; border: 1px solid #444; background: #222238; color: inherit; }
+.dfc { display: block; margin-top: 0.5rem; font-size: 0.9rem; }
+.row { display: flex; gap: 0.5rem; align-items: center; padding: 0.6rem 0.75rem; border-bottom: 1px solid #2a2a44; }
+.row.dfc .name::after { content: " ⇆"; color: #8ab4f8; }
+.info { flex: 1; min-width: 0; }
+.name { font-weight: 600; }
+.meta { font-size: 0.8rem; color: #aaa; }
+.counts { display: flex; flex-direction: column; gap: 0.25rem; }
+.counter { display: flex; align-items: center; gap: 0.3rem; }
+.counter b { min-width: 1.5rem; text-align: center; }
+.counter small { width: 2rem; font-size: 0.7rem; color: #e6c35c; }
+button { font-size: 1rem; padding: 0.4rem 0.7rem; border-radius: 6px; border: 1px solid #555; background: #2a2a44; color: inherit; }
+.counter button { width: 2.2rem; }
+#export { background: #3b5bdb; border-color: #3b5bdb; }
+.more, .error { padding: 1rem; color: #aaa; }
