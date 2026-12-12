@@ -46,3 +46,23 @@ def test_parse_printings_totj_double_faced_names():
     names = {(t.number, t.name) for t in toks}
     assert ("17", "Token: Meteorite") in names
     assert ("56", "Mercenary // Token: Meteorite") in names
+
+
+def test_parse_printings_reads_printing_notes():
+    ed = Edition("73708", "Extras: The Brothers' War", "TBRO")
+    toks, _ = parse_printings((FIX / "printings_tbro.html").read_text(), ed)
+    by_id = {t.printingId: t for t in toks}
+    assert by_id["71070"].name == "Spirit // Powerstone"
+    assert by_id["71070"].printingNote == "#1 / #7"
+    assert by_id["71072"].printingNote == "#2 / #7"
+    assert by_id["70437"].printingNote == ""  # plain Spirit has no note
+    assert by_id["72559"].printingNote == "KR Promo"  # not every note is face numbers
+    assert sum(bool(t.printingNote) for t in toks) == 14
+
+
+def test_parse_printings_totj_printing_notes():
+    ed = Edition("73831", "Extras: Outlaws of Thunder Junction", "TOTJ")
+    toks, _ = parse_printings((FIX / "printings_totj.html").read_text(), ed)
+    notes = {t.printingNote for t in toks}
+    assert "9 OTJ / 20 OTJ" in notes
+    assert sum(bool(t.printingNote) for t in toks) == 75

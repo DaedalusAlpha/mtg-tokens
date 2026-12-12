@@ -7,6 +7,12 @@ export interface Token {
   type: string;
   doubleFaced: boolean;
   printingId: string;
+  /**
+   * Deckbox's printing note: for double-sided tokens usually the numbers
+   * printed on each face ("#1 / #7", "9 OTJ / 20 OTJ"), sometimes other text
+   * ("KR Promo"). Empty or missing when Deckbox has none.
+   */
+  printingNote?: string;
 }
 
 export interface Catalog {

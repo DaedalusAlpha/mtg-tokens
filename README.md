@@ -42,6 +42,12 @@ Commit the updated `public/catalog.json`. Re-run it when a new set comes out.
 > inconsistently (`Cat`, `Token: Ninja`, `Mercenary // Token: Meteorite`), and
 > the catalog keeps those names exactly as Deckbox has them so imports match.
 > Every set fits on one page today; the script warns if that changes.
+>
+> Each token also keeps Deckbox's **printing note** (`printingNote`), the
+> hover note next to the card number on a set page. For double-sided tokens
+> it's the numbers printed on each face, e.g. `#1 / #7` for Spirit //
+> Powerstone (Deckbox #13). The app shows it; the CSV keeps Deckbox's own
+> number, since that's what Deckbox matches on import.
 
 ## Run the app
 
@@ -64,7 +70,8 @@ Same three screens and flow as mtg-collection:
 - **Checklist** (`src/views/checklist.ts`): a set switcher across the sets
   you picked, foil / non-foil / "with counts" chips, and kind chips
   (creatures, artifacts, double-sided, emblems, art cards, other) in place of
-  mtg-collection's colour pips. Rows are in collector-number order. Tap a row
+  mtg-collection's colour pips. Rows are in collector-number order and show
+  the printed face numbers (e.g. `#1 / #7`) where Deckbox has them. Tap a row
   for a details card with both faces and a link to the token on Deckbox.
   Desktop keys match: ↑/↓ move, ←/→ or 0–9 set the count, Enter details,
   `[`/`]` switch set.

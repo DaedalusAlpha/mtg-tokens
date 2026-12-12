@@ -1,4 +1,4 @@
-import { deckboxUrl, KIND_LABEL, KIND_STYLE, tokenFaces, tokenKind } from "../catalog.ts";
+import { deckboxUrl, KIND_LABEL, KIND_STYLE, printingNoteLabel, tokenFaces, tokenKind } from "../catalog.ts";
 import { escapeHtml } from "../dom.ts";
 import { caretDownSvg, chevronLeftSvg, foilStarSvg } from "../icons.ts";
 import type { AppState } from "../state.ts";
@@ -165,6 +165,7 @@ export function renderChecklist(root: HTMLElement, app: AppState): void {
             <div class="row-name">${nameHtml(token)}</div>
             <div class="row-meta">
               <span class="dim">#${escapeHtml(token.number)}</span>
+              ${token.printingNote ? `<span class="printed-note" title="${printingNoteLabel(token.printingNote)} (Deckbox printing note)">${escapeHtml(token.printingNote)}</span>` : ""}
               <span class="dim">· ${escapeHtml(token.type)}</span>
               ${token.doubleFaced ? `<span class="dfc-tag">⇆ 2-sided</span>` : ""}
               ${v.foil ? `<span class="foil-tag">${foilStarSvg()}Foil</span>` : ""}
@@ -264,6 +265,7 @@ export function renderChecklist(root: HTMLElement, app: AppState): void {
       <div class="token-card-meta">
         <div>${escapeHtml(token.type)}</div>
         <div class="dim">${escapeHtml(token.edition)} · #${escapeHtml(token.number)}</div>
+        ${token.printingNote ? `<div class="token-card-printed">${printingNoteLabel(token.printingNote)}: <b>${escapeHtml(token.printingNote)}</b></div>` : ""}
       </div>
       <a class="token-card-link" href="${escapeHtml(deckboxUrl(token))}" target="_blank" rel="noopener">View on Deckbox ↗</a>
     `;

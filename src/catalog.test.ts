@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSets, buildVariants, deckboxUrl, setGroup, tokenKind, tokensForSet } from "./catalog.ts";
+import { buildSets, buildVariants, deckboxUrl, printingNoteLabel, setGroup, tokenKind, tokensForSet } from "./catalog.ts";
 import { searchSets } from "./search.ts";
 import type { Token } from "./types.ts";
 import { badgeText } from "./views/setBadge.ts";
@@ -81,5 +81,13 @@ describe("badgeText", () => {
 describe("deckboxUrl", () => {
   it("links to the printing on Deckbox", () => {
     expect(deckboxUrl(dfc)).toBe("https://deckbox.org/mtg/Spirit%20%2F%2F%20Powerstone?printing=71070");
+  });
+});
+
+describe("printingNoteLabel", () => {
+  it("calls face numbers Printed and anything else a Note", () => {
+    expect(printingNoteLabel("#1 / #7")).toBe("Printed");
+    expect(printingNoteLabel("9 OTJ / 20 OTJ")).toBe("Printed");
+    expect(printingNoteLabel("KR Promo")).toBe("Note");
   });
 });

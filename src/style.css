@@ -993,3 +993,18 @@ button,
   border: 1px solid #357abd;
   border-radius: 8px;
 }
+
+/* Deckbox's printing note, e.g. the per-face numbers "#1 / #7". */
+.printed-note {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #23233f;
+  color: #e6c35c;
+  white-space: nowrap;
+}
+
+.token-card-printed {
+  color: #e6c35c;
+}
