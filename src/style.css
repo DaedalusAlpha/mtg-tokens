@@ -1009,18 +1009,28 @@ button,
   color: #e6c35c;
 }
 
-/* Image preview: tap the image (or Flip) to turn a double-sided token over. */
-.image-modal-img {
-  pointer-events: auto;
-  width: min(320px, 80vw);
-  max-height: 62vh;
-  object-fit: contain;
-  cursor: pointer;
+/* Image preview: one card, or a double-sided token's front and back side by side. */
+.image-modal-faces {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: flex-start;
 }
 
+.image-modal-faces[hidden],
 .image-modal-img[hidden],
 .token-card[hidden] {
   display: none;
+}
+
+.image-modal-faces .image-modal-img {
+  width: min(320px, 80vw);
+  max-height: 62vh;
+  object-fit: contain;
+}
+
+.image-modal-faces.two .image-modal-img {
+  width: min(300px, calc((90vw - 8px) / 2));
 }
 
 .preview-title {
@@ -1044,18 +1054,6 @@ button,
   text-decoration: none;
 }
 
-.flip-btn {
-  pointer-events: auto;
-  margin-top: 8px;
-  padding: 6px 14px;
-  border-radius: 16px;
-  border: 1px solid #357abd;
-  background: #16213e;
-  color: #7eb8f7;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
 
 /* Set picker: "N sets shown · Select all N" above the list. */
 .picker-toolbar {
