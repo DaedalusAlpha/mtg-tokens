@@ -31,6 +31,11 @@ export function renderSetPicker(root: HTMLElement, app: AppState): void {
 
       ${app.catalogStatus === "loaded" ? `<div class="chip-row chip-row-wrap" id="set-group-chips">${groupChipsHtml(app.allSets)}</div>` : ""}
 
+      <div class="row-toolbar picker-toolbar" id="picker-toolbar" hidden>
+        <span class="visible-label" id="shown-label"></span>
+        <button type="button" class="chip" id="select-all-btn"></button>
+      </div>
+
       <div class="list" id="set-list"></div>
 
       <footer class="sticky-footer">
@@ -44,8 +49,24 @@ export function renderSetPicker(root: HTMLElement, app: AppState): void {
   const footerLabel = root.querySelector<HTMLSpanElement>("#selected-label")!;
   const buildBtn = root.querySelector<HTMLButtonElement>("#build-btn")!;
   const searchInput = root.querySelector<HTMLInputElement>("#set-search")!;
+  const toolbarEl = root.querySelector<HTMLDivElement>("#picker-toolbar")!;
+  const shownLabel = root.querySelector<HTMLSpanElement>("#shown-label")!;
+  const selectAllBtn = root.querySelector<HTMLButtonElement>("#select-all-btn")!;
+  // Codes of the sets the current search and group chips show, for "Select all".
+  let shownCodes: string[] = [];
+
+  function renderToolbar(): void {
+    toolbarEl.hidden = shownCodes.length === 0;
+    const n = shownCodes.length;
+    const allSelected = n > 0 && shownCodes.every((c) => app.selectedSetCodes.includes(c));
+    shownLabel.textContent = `${n} set${n === 1 ? "" : "s"} shown`;
+    selectAllBtn.textContent = allSelected ? `Deselect all ${n}` : `Select all ${n}`;
+    selectAllBtn.classList.toggle("active", allSelected);
+  }
 
   function renderList(): void {
+    shownCodes = [];
+    renderToolbar();
     if (app.catalogStatus === "loading") {
       listEl.innerHTML = `<p class="status-msg">Loading token catalog…</p>`;
       return;
@@ -66,6 +87,8 @@ export function renderSetPicker(root: HTMLElement, app: AppState): void {
       return;
     }
 
+    shownCodes = matches.map((m) => m.set.code);
+    renderToolbar();
     listEl.innerHTML = matches.map((m) => setRowHtml(m, app.selectedSetCodes.includes(m.set.code))).join("");
     listEl.scrollTop = listScrollTop;
   }
@@ -110,6 +133,8 @@ export function renderSetPicker(root: HTMLElement, app: AppState): void {
   });
 
   buildBtn.addEventListener("click", () => app.goToChecklist());
+
+  selectAllBtn.addEventListener("click", () => app.toggleSetsSelection(shownCodes));
 
   root.querySelector("#reset-btn")?.addEventListener("click", () => {
     const logged = app.totalLoggedCount();
