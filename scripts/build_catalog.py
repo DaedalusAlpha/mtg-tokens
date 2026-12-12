@@ -204,6 +204,7 @@ def add_back_images(fetcher: Fetcher, tokens: list[Token]) -> None:
     todo = [t for t in tokens if t.doubleFaced]
     started = time.monotonic()
     missing = 0
+    one_sided: list[Token] = []
     for i, t in enumerate(todo, 1):
         try:
             front, back = parse_card_images(fetcher.get(card_url(t), refreshable=False))
@@ -214,12 +215,19 @@ def add_back_images(fetcher: Fetcher, tokens: list[Token]) -> None:
         t.imageId = t.imageId or front
         t.backImageId = back
         if not back:
-            missing += 1
+            # A "//" name with no back image is one card with two halves on the
+            # same face (e.g. Wilds of Eldraine's "Monster // Sorcerer" role
+            # token, printed head-to-tail), not a double-sided token.
+            t.doubleFaced = False
+            one_sided.append(t)
         if i % 100 == 0 or i == len(todo):
             mins = (time.monotonic() - started) / 60
             print(f"  back images: {i}/{len(todo)} ({mins:.0f} min)", file=sys.stderr, flush=True)
     if missing:
-        print(f"{missing} double-sided tokens have no back image", file=sys.stderr)
+        print(f"WARNING: {missing} token pages couldn't be fetched", file=sys.stderr)
+    if one_sided:
+        names = ", ".join(f"{t.editionCode} #{t.number} {t.name}" for t in one_sided)
+        print(f"{len(one_sided)} '//' tokens have no back, so they're marked one-sided: {names}", file=sys.stderr)
 
 
 # -------------------------------------------------------------------- main

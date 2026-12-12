@@ -289,11 +289,11 @@ export function renderChecklist(root: HTMLElement, app: AppState): void {
         .map(
           (face, i) => `
         <div class="token-face">
-          ${faces.length > 1 ? `<div class="token-face-label">${i === 0 ? "Front" : "Back"}</div>` : ""}
+          ${faces.length > 1 && token.doubleFaced ? `<div class="token-face-label">${i === 0 ? "Front" : "Back"}</div>` : ""}
           <div class="token-face-name">${escapeHtml(face)}</div>
         </div>`,
         )
-        .join(`<div class="token-face-divider">⇆</div>`)}
+        .join(`<div class="token-face-divider">${token.doubleFaced ? "⇆" : "/"}</div>`)}
       <div class="token-card-meta">
         <div>${escapeHtml(token.type)}</div>
         <div class="dim">${escapeHtml(token.edition)} · #${escapeHtml(token.number)}</div>

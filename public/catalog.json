@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-12T17:04:29Z",
+ "generatedAt": "2026-12-12T17:11:07Z",
  "tokens": [
   {
    "name": "Human",
@@ -22915,7 +22915,7 @@
    "editionCode": "TWOE",
    "number": "15",
    "type": "Token Enchantment - Aura Role // Token Enchantment - Aura Role",
-   "doubleFaced": true,
+   "doubleFaced": false,
    "printingId": "82339",
    "printingNote": "",
    "imageId": "2046432",
@@ -22927,7 +22927,7 @@
    "editionCode": "TWOE",
    "number": "16",
    "type": "Token Enchantment - Aura Role // Token Enchantment - Aura Role",
-   "doubleFaced": true,
+   "doubleFaced": false,
    "printingId": "82340",
    "printingNote": "",
    "imageId": "2046433",
@@ -22939,7 +22939,7 @@
    "editionCode": "TWOE",
    "number": "17",
    "type": "Token Enchantment - Aura Role // Token Enchantment - Aura Role",
-   "doubleFaced": true,
+   "doubleFaced": false,
    "printingId": "82341",
    "printingNote": "",
    "imageId": "2046434",
