@@ -62,6 +62,10 @@ class Token:
     type: str  # e.g. "Token Creature - Spirit" or "Token"
     doubleFaced: bool
     printingId: str  # Deckbox ?printing= id, for linking back
+    # Deckbox's printing note, shown as a hover note by the card number. For
+    # double-sided tokens it's usually the numbers printed on each face, e.g.
+    # "#1 / #7" or "9 OTJ / 20 OTJ"; sometimes other text ("KR Promo"). "" if none.
+    printingNote: str = ""
 
 
 # ---------------------------------------------------------------- fetching
@@ -137,6 +141,8 @@ def parse_printings(html: str, edition: Edition) -> tuple[list[Token], str | Non
         number = note.get_text(strip=True) if isinstance(note, Tag) else ""
         if not number:
             number = next((t for t in texts[1:] if re.fullmatch(r"[0-9]+[a-zA-Z]?", t)), "")
+        note_icon = cells[1].find(class_="s_note")
+        printing_note = str(note_icon.get("data-title", "")).strip() if isinstance(note_icon, Tag) else ""
         # Columns: Name | Ed./Nr. | Price | Type | Mana Cost
         type_line = texts[3] if len(texts) > 3 else ""
         tokens.append(
@@ -148,6 +154,7 @@ def parse_printings(html: str, edition: Edition) -> tuple[list[Token], str | Non
                 type=type_line,
                 doubleFaced=" // " in name,
                 printingId=_printing_id(a["href"]),
+                printingNote=printing_note,
             )
         )
     pages = re.search(r"Page\s+(\d+)\s+of\s+(\d+)", soup.get_text(" "))

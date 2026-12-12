@@ -112,3 +112,8 @@ export function tokenFaces(t: Token): string[] {
 export function deckboxUrl(t: Token): string {
   return `https://deckbox.org/mtg/${encodeURIComponent(t.name)}?printing=${encodeURIComponent(t.printingId)}`;
 }
+
+/** Label for a token's printing note: face numbers ("#1 / #7") read as "Printed", anything else as "Note". */
+export function printingNoteLabel(note: string): string {
+  return /\d/.test(note) && note.includes("/") ? "Printed" : "Note";
+}
