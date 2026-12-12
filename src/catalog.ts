@@ -117,3 +117,8 @@ export function deckboxUrl(t: Token): string {
 export function printingNoteLabel(note: string): string {
   return /\d/.test(note) && note.includes("/") ? "Printed" : "Note";
 }
+
+/** Deckbox's card image for an image id, or null when there isn't one. */
+export function imageUrl(imageId: string | undefined): string | null {
+  return imageId && /^\d+$/.test(imageId) ? `https://s.deckbox.org/system/images/mtg/cards/${imageId}.jpg` : null;
+}

@@ -1,4 +1,4 @@
-import { deckboxUrl, KIND_LABEL, KIND_STYLE, printingNoteLabel, tokenFaces, tokenKind } from "../catalog.ts";
+import { deckboxUrl, imageUrl, KIND_LABEL, KIND_STYLE, printingNoteLabel, tokenFaces, tokenKind } from "../catalog.ts";
 import { escapeHtml } from "../dom.ts";
 import { caretDownSvg, chevronLeftSvg, foilStarSvg } from "../icons.ts";
 import type { AppState } from "../state.ts";
@@ -12,6 +12,9 @@ let focusedIndex = 0;
 let setMenuOpen = false;
 // Kept across re-renders so the detail card stays up while ←/→ change its count.
 let previewOpen = false;
+// Which face the preview shows; reset to the front whenever the previewed row changes.
+let previewBack = false;
+let previewKey = "";
 let activeKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
 
 export function renderChecklist(root: HTMLElement, app: AppState): void {
@@ -73,7 +76,8 @@ export function renderChecklist(root: HTMLElement, app: AppState): void {
           <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Move</span>
           <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> Count</span>
           <span><kbd>0&ndash;9</kbd> Set count</span>
-          <span><kbd>Enter</kbd> Details</span>
+          <span><kbd>Enter</kbd> Image</span>
+          <span><kbd>F</kbd> Flip</span>
           <span><kbd>[</kbd><kbd>]</kbd> Switch set</span>
         </div>
         <div class="visible-label" id="visible-label"></div>
@@ -92,6 +96,7 @@ export function renderChecklist(root: HTMLElement, app: AppState): void {
       <div class="image-modal" id="image-modal" hidden>
         <button class="image-modal-backdrop" id="image-modal-close" aria-label="Close"></button>
         <figure class="image-modal-figure">
+          <img class="image-modal-img" id="image-modal-img" alt="" referrerpolicy="no-referrer" hidden>
           <div class="token-card" id="token-card"></div>
           <figcaption class="image-modal-caption" id="image-modal-caption"></figcaption>
           <div class="stepper preview-stepper" id="preview-stepper">
@@ -234,13 +239,18 @@ export function renderChecklist(root: HTMLElement, app: AppState): void {
 
   const modalEl = root.querySelector<HTMLDivElement>("#image-modal")!;
   const tokenCardEl = root.querySelector<HTMLDivElement>("#token-card")!;
+  const modalImg = root.querySelector<HTMLImageElement>("#image-modal-img")!;
+  // If Deckbox won't serve an image, fall back to the text card.
+  modalImg.addEventListener("error", () => {
+    modalImg.hidden = true;
+    tokenCardEl.hidden = false;
+  });
   const modalCaption = root.querySelector<HTMLElement>("#image-modal-caption")!;
   const modalStepCount = root.querySelector<HTMLElement>("#preview-step-count")!;
 
   /**
-   * Show the focused row's details. Deckbox's catalog has no images we can
-   * load, so this is a card-shaped summary (faces, type, number) with a link
-   * to the token's Deckbox page to check the art.
+   * Show the focused row's card image from Deckbox (front, or back after a
+   * flip), or a card-shaped text summary when there's no image.
    */
   function previewFocusedRow(): void {
     const row = currentVisible[focusedIndex];
@@ -249,29 +259,58 @@ export function renderChecklist(root: HTMLElement, app: AppState): void {
       closePreview();
       return;
     }
+    if (row.key !== previewKey) {
+      previewKey = row.key;
+      previewBack = false;
+    }
     const count = app.getCount(activeCode, row.key);
     const faces = tokenFaces(token);
+    const frontUrl = imageUrl(token.imageId);
+    const backUrl = imageUrl(token.backImageId);
+    const canFlip = !!backUrl;
+    const showBack = canFlip && previewBack;
+    const src = showBack ? backUrl : frontUrl;
+
+    if (src) {
+      if (modalImg.getAttribute("src") !== src) modalImg.src = src;
+      const face = faces[showBack ? 1 : 0] ?? token.name;
+      modalImg.alt = `${face}${canFlip ? (showBack ? " (back)" : " (front)") : ""}`;
+      modalImg.hidden = false;
+      tokenCardEl.hidden = true;
+    } else {
+      modalImg.hidden = true;
+      modalImg.removeAttribute("src");
+      tokenCardEl.hidden = false;
+    }
+
     tokenCardEl.style.borderColor = KIND_STYLE[tokenKind(token)];
     tokenCardEl.innerHTML = `
       ${faces
         .map(
           (face, i) => `
         <div class="token-face">
-          ${faces.length > 1 ? `<div class="token-face-label">${i === 0 ? "Front" : "Back"}</div>` : ""}
+          ${faces.length > 1 && token.doubleFaced ? `<div class="token-face-label">${i === 0 ? "Front" : "Back"}</div>` : ""}
           <div class="token-face-name">${escapeHtml(face)}</div>
         </div>`,
         )
-        .join(`<div class="token-face-divider">⇆</div>`)}
+        .join(`<div class="token-face-divider">${token.doubleFaced ? "⇆" : "/"}</div>`)}
       <div class="token-card-meta">
         <div>${escapeHtml(token.type)}</div>
         <div class="dim">${escapeHtml(token.edition)} · #${escapeHtml(token.number)}</div>
         ${token.printingNote ? `<div class="token-card-printed">${printingNoteLabel(token.printingNote)}: <b>${escapeHtml(token.printingNote)}</b></div>` : ""}
       </div>
-      <a class="token-card-link" href="${escapeHtml(deckboxUrl(token))}" target="_blank" rel="noopener">View on Deckbox ↗</a>
     `;
     modalCaption.innerHTML = `
-      ${row.foil ? `<span class="foil-tag">${foilStarSvg()}Foil</span>` : "Regular"}
-      <span class="preview-count ${count > 0 ? "active" : ""}">&times;${count}</span>
+      <div class="preview-title">
+        ${escapeHtml(token.name)}
+        ${row.foil ? `<span class="foil-tag">${foilStarSvg()}Foil</span>` : ""}
+        <span class="preview-count ${count > 0 ? "active" : ""}">&times;${count}</span>
+      </div>
+      <div class="preview-sub">
+        #${escapeHtml(token.number)}${token.printingNote ? ` · ${printingNoteLabel(token.printingNote)} ${escapeHtml(token.printingNote)}` : ""}
+        · <a class="token-card-link-inline" href="${escapeHtml(deckboxUrl(token))}" target="_blank" rel="noopener">Deckbox ↗</a>
+      </div>
+      ${canFlip ? `<button type="button" class="flip-btn" id="flip-btn">⇆ Show ${showBack ? "front" : "back"}</button>` : ""}
     `;
     modalStepCount.textContent = String(count);
     modalStepCount.classList.toggle("active", count > 0);
@@ -279,9 +318,18 @@ export function renderChecklist(root: HTMLElement, app: AppState): void {
     previewOpen = true;
   }
 
+  function flipPreview(): void {
+    const row = currentVisible[focusedIndex];
+    const token = row && data?.tokens[row.tokenIndex];
+    if (!token || !imageUrl(token.backImageId)) return;
+    previewBack = !previewBack;
+    previewFocusedRow();
+  }
+
   function closePreview(): void {
     modalEl.hidden = true;
     previewOpen = false;
+    previewKey = "";
   }
 
   // A count change re-renders the whole screen; reopen the preview so ←/→ can adjust it in place.
@@ -289,10 +337,12 @@ export function renderChecklist(root: HTMLElement, app: AppState): void {
 
   modalEl.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
-    // The −/+ stepper (touch screens only) adjusts the count, the Deckbox link opens; any other tap closes.
+    // The −/+ stepper (touch screens only) adjusts the count, tapping the image or
+    // the flip button turns a double-sided token over, links open; any other tap closes.
     const stepBtn = target.closest<HTMLElement>("[data-preview-step]");
     if (stepBtn) adjustFocusedCount(Number(stepBtn.dataset.previewStep));
-    else if (!target.closest("#preview-stepper") && !target.closest(".token-card-link")) closePreview();
+    else if (target.closest("#flip-btn") || (target === modalImg && !!document.getElementById("flip-btn"))) flipPreview();
+    else if (!target.closest("#preview-stepper") && !target.closest("a")) closePreview();
   });
 
   rowListEl.addEventListener("click", (event) => {
@@ -354,6 +404,13 @@ export function renderChecklist(root: HTMLElement, app: AppState): void {
         event.preventDefault();
         if (previewOpen) closePreview();
         else previewFocusedRow();
+        break;
+      case "f":
+      case "F":
+        if (previewOpen) {
+          event.preventDefault();
+          flipPreview();
+        }
         break;
       case "Escape":
         if (previewOpen) {

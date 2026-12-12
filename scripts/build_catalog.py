@@ -10,6 +10,12 @@ Deckbox has no public API, so this reads its HTML pages:
    Double-sided tokens are a single row named "Front // Back", which is the
    whole reason we use Deckbox rather than Scryfall.
 
+3. Card images: each row's link carries the front image id (data-tt). The
+   back image is only on the token's own page, so for double-sided tokens the
+   script also fetches that page (one request per double-sided token; skip
+   with --no-backs). Images are served from
+   https://s.deckbox.org/system/images/mtg/cards/<id>.jpg.
+
 The names and numbers written to the catalog are Deckbox's own, so the CSV the
 web app exports matches what Deckbox's importer expects.
 
@@ -17,10 +23,12 @@ Usage:
     pip install -r scripts/requirements.txt
     python scripts/build_catalog.py                  # all Extras editions
     python scripts/build_catalog.py --only TFDN TBLB # just these set codes
-    python scripts/build_catalog.py --refresh        # ignore the HTML cache
+    python scripts/build_catalog.py --refresh        # re-download set pages
+    python scripts/build_catalog.py --no-backs       # skip back-image lookups
 
 Fetched pages are cached in scripts/.cache/ so re-runs don't hit Deckbox
-again. Requests are spaced out (--delay) to be polite.
+again. --refresh re-downloads the editions and set pages but keeps cached
+token pages, since a printing's images don't change. Requests are spaced out (--delay) to be polite.
 """
 
 from __future__ import annotations
@@ -33,7 +41,7 @@ import sys
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urljoin, urlparse
+from urllib.parse import parse_qs, quote, unquote, urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup, Tag
@@ -66,6 +74,11 @@ class Token:
     # double-sided tokens it's usually the numbers printed on each face, e.g.
     # "#1 / #7" or "9 OTJ / 20 OTJ"; sometimes other text ("KR Promo"). "" if none.
     printingNote: str = ""
+    # Deckbox image ids: https://s.deckbox.org/system/images/mtg/cards/<id>.jpg.
+    # imageId is the front (from the set page); backImageId is the back of a
+    # double-sided token (from its own page). "" if unknown.
+    imageId: str = ""
+    backImageId: str = ""
 
 
 # ---------------------------------------------------------------- fetching
@@ -79,11 +92,11 @@ class Fetcher:
         self.session.headers["User-Agent"] = USER_AGENT
         self._last = 0.0
 
-    def get(self, url: str) -> str:
+    def get(self, url: str, *, refreshable: bool = True) -> str:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         key = hashlib.sha1(url.encode()).hexdigest()[:16]
         path = CACHE_DIR / f"{key}.html"
-        if path.exists() and not self.refresh:
+        if path.exists() and not (self.refresh and refreshable):
             return path.read_text(encoding="utf-8")
         wait = self.delay - (time.monotonic() - self._last)
         if wait > 0:
@@ -143,6 +156,7 @@ def parse_printings(html: str, edition: Edition) -> tuple[list[Token], str | Non
             number = next((t for t in texts[1:] if re.fullmatch(r"[0-9]+[a-zA-Z]?", t)), "")
         note_icon = cells[1].find(class_="s_note")
         printing_note = str(note_icon.get("data-title", "")).strip() if isinstance(note_icon, Tag) else ""
+        image_id = str(a.get("data-tt", "")).strip()
         # Columns: Name | Ed./Nr. | Price | Type | Mana Cost
         type_line = texts[3] if len(texts) > 3 else ""
         tokens.append(
@@ -155,6 +169,7 @@ def parse_printings(html: str, edition: Edition) -> tuple[list[Token], str | Non
                 doubleFaced=" // " in name,
                 printingId=_printing_id(a["href"]),
                 printingNote=printing_note,
+                imageId=image_id if image_id.isdigit() else "",
             )
         )
     pages = re.search(r"Page\s+(\d+)\s+of\s+(\d+)", soup.get_text(" "))
@@ -165,10 +180,60 @@ def parse_printings(html: str, edition: Edition) -> tuple[list[Token], str | Non
     return tokens, next_url
 
 
+_IMAGE_ID = re.compile(r"/system/images/mtg/cards/(\d+)\.jpg")
+
+
+def parse_card_images(html: str) -> tuple[str, str]:
+    """Return (front_image_id, back_image_id) from a token's own Deckbox page."""
+    soup = BeautifulSoup(html, "html.parser")
+
+    def image_id(el_id: str) -> str:
+        img = soup.find("img", id=el_id)
+        m = _IMAGE_ID.search(str(img.get("src", ""))) if isinstance(img, Tag) else None
+        return m.group(1) if m else ""
+
+    return image_id("card_image"), image_id("card_image_back")
+
+
+def card_url(token: Token) -> str:
+    return f"{BASE}/mtg/{quote(token.name, safe='')}?printing={token.printingId}"
+
+
+def add_back_images(fetcher: Fetcher, tokens: list[Token]) -> None:
+    """Fetch each double-sided token's page for its back image (and front, if missing)."""
+    todo = [t for t in tokens if t.doubleFaced]
+    started = time.monotonic()
+    missing = 0
+    one_sided: list[Token] = []
+    for i, t in enumerate(todo, 1):
+        try:
+            front, back = parse_card_images(fetcher.get(card_url(t), refreshable=False))
+        except requests.RequestException as err:
+            print(f"WARNING: {t.edition} #{t.number} {t.name}: {err}", file=sys.stderr)
+            missing += 1
+            continue
+        t.imageId = t.imageId or front
+        t.backImageId = back
+        if not back:
+            # A "//" name with no back image is one card with two halves on the
+            # same face (e.g. Wilds of Eldraine's "Monster // Sorcerer" role
+            # token, printed head-to-tail), not a double-sided token.
+            t.doubleFaced = False
+            one_sided.append(t)
+        if i % 100 == 0 or i == len(todo):
+            mins = (time.monotonic() - started) / 60
+            print(f"  back images: {i}/{len(todo)} ({mins:.0f} min)", file=sys.stderr, flush=True)
+    if missing:
+        print(f"WARNING: {missing} token pages couldn't be fetched", file=sys.stderr)
+    if one_sided:
+        names = ", ".join(f"{t.editionCode} #{t.number} {t.name}" for t in one_sided)
+        print(f"{len(one_sided)} '//' tokens have no back, so they're marked one-sided: {names}", file=sys.stderr)
+
+
 # -------------------------------------------------------------------- main
 
 
-def build(fetcher: Fetcher, only: set[str] | None) -> list[Token]:
+def build(fetcher: Fetcher, only: set[str] | None, backs: bool = True) -> list[Token]:
     editions = parse_editions(fetcher.get(EDITIONS_URL))
     if only:
         editions = [e for e in editions if e.code in only]
@@ -184,6 +249,8 @@ def build(fetcher: Fetcher, only: set[str] | None) -> list[Token]:
             count += len(toks)
             pages += 1
         print(f"[{i}/{len(editions)}] {ed.name} ({ed.code}): {count}", file=sys.stderr)
+    if backs:
+        add_back_images(fetcher, out)
     return out
 
 
@@ -192,10 +259,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--only", nargs="*", help="limit to these Deckbox set codes, e.g. TFDN")
     p.add_argument("--delay", type=float, default=1.5, help="seconds between requests (default 1.5)")
     p.add_argument("--refresh", action="store_true", help="re-download instead of using the cache")
+    p.add_argument("--no-backs", action="store_true", help="don't fetch token pages for back images")
     p.add_argument("--out", type=Path, default=OUT_PATH)
     args = p.parse_args(argv)
 
-    tokens = build(Fetcher(args.delay, args.refresh), set(args.only) if args.only else None)
+    tokens = build(Fetcher(args.delay, args.refresh), set(args.only) if args.only else None, not args.no_backs)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     payload = {"generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tokens": [asdict(t) for t in tokens]}
     args.out.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
