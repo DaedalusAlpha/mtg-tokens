@@ -132,7 +132,11 @@ def parse_printings(html: str, edition: Edition) -> tuple[list[Token], str | Non
             continue
         name = a.get_text(" ", strip=True) or unquote(urlparse(a["href"]).path.split("/mtg/", 1)[1])
         texts = [c.get_text(" ", strip=True) for c in cells]
-        number = next((t for t in texts[1:] if re.fullmatch(r"[0-9]+[a-zA-Z]?", t)), "")
+        # The Ed./Nr. cell holds a set-symbol SVG plus <span class="note">NUMBER</span>.
+        note = cells[1].find("span", class_="note")
+        number = note.get_text(strip=True) if isinstance(note, Tag) else ""
+        if not number:
+            number = next((t for t in texts[1:] if re.fullmatch(r"[0-9]+[a-zA-Z]?", t)), "")
         # Columns: Name | Ed./Nr. | Price | Type | Mana Cost
         type_line = texts[3] if len(texts) > 3 else ""
         tokens.append(
@@ -146,8 +150,11 @@ def parse_printings(html: str, edition: Edition) -> tuple[list[Token], str | Non
                 printingId=_printing_id(a["href"]),
             )
         )
+    pages = re.search(r"Page\s+(\d+)\s+of\s+(\d+)", soup.get_text(" "))
     next_link = soup.find("a", string=re.compile(r"^\s*(Next|›|»)\s*$"))
     next_url = urljoin(BASE, next_link["href"]) if isinstance(next_link, Tag) and next_link.get("href") else None
+    if pages and not next_url and int(pages.group(1)) < int(pages.group(2)):
+        print(f"WARNING: {edition.name} has {pages.group(2)} pages but no Next link was found", file=sys.stderr)
     return tokens, next_url
 
 

@@ -34,12 +34,12 @@ python scripts/build_catalog.py --refresh           # re-download
 
 Commit the updated `public/catalog.json`. Re-run it when a new set comes out.
 
-> **Status:** the parser was written against a text view of Deckbox's pages,
-> and the test fixtures in `scripts/tests/fixtures/` are hand-written
-> approximations. It has not been run against the live site yet. When you first
-> run it, save a real editions page and printings page over the fixtures, then
-> fix the parser if the tests fail. The committed `catalog.json` only holds
-> three sample rows until then.
+> **Status:** verified against live Deckbox on 2026-12-12: 229 `Extras:`
+> editions, 8,181 tokens (3,874 double-sided). The test fixtures in
+> `scripts/tests/fixtures/` are real saved pages. Deckbox names tokens
+> inconsistently (`Cat`, `Token: Ninja`, `Mercenary // Token: Meteorite`), and
+> the catalog keeps those names exactly as Deckbox has them so imports match.
+> Every set fits on one page today; the script warns if that changes.
 
 ## Run the app
 

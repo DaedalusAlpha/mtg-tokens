@@ -1,3 +1,5 @@
+"""Tests run against real Deckbox pages saved on 2026-12-12."""
+
 from pathlib import Path
 
 from build_catalog import Edition, parse_editions, parse_printings
@@ -7,19 +9,40 @@ FIX = Path(__file__).parent / "fixtures"
 
 def test_parse_editions_keeps_only_extras():
     eds = parse_editions((FIX / "editions.html").read_text())
-    assert [(e.id, e.name, e.code) for e in eds] == [
-        ("73868", "Extras: Foundations", "TFDN"),
-        ("73708", "Extras: The Brothers' War", "TBRO"),
-    ]
+    assert len(eds) == 229
+    assert all(e.name.startswith("Extras:") for e in eds)
+    assert all(e.code for e in eds)
+    by_code = {e.code: e for e in eds}
+    assert by_code["TBRO"] == Edition("73708", "Extras: The Brothers' War", "TBRO")
+    assert by_code["TFDN"] == Edition("73868", "Extras: Foundations", "TFDN")
+    assert by_code["TOTJ"] == Edition("73831", "Extras: Outlaws of Thunder Junction", "TOTJ")
 
 
-def test_parse_printings_rows_and_double_faced():
+def test_parse_printings_tbro():
     ed = Edition("73708", "Extras: The Brothers' War", "TBRO")
     toks, next_url = parse_printings((FIX / "printings_tbro.html").read_text(), ed)
     assert next_url is None
-    assert [(t.name, t.number, t.type, t.doubleFaced, t.printingId) for t in toks] == [
-        ("Spirit", "1", "Token Creature - Spirit", False, "70437"),
-        ("Emblem: Saheeli, Filigree Master", "12", "Emblem", False, "70448"),
-        ("Spirit // Powerstone", "13", "Token", True, "71070"),
-    ]
-    assert all(t.edition == "Extras: The Brothers' War" for t in toks)
+    assert len(toks) == 28
+    first = toks[0]
+    assert (first.name, first.number, first.type, first.doubleFaced, first.printingId) == (
+        "Spirit",
+        "1",
+        "Token Creature - Spirit",
+        False,
+        "70437",
+    )
+    saheeli = next(t for t in toks if t.printingId == "71080")
+    assert saheeli.name == "Emblem: Saheeli, Filigree Master // Powerstone"
+    assert saheeli.number == "22"
+    assert saheeli.doubleFaced
+    assert sum(t.doubleFaced for t in toks) >= 10
+    assert all(t.edition == ed.name and t.editionCode == "TBRO" for t in toks)
+    assert [t.number for t in toks] == [str(i) for i in range(1, 29)]
+
+
+def test_parse_printings_totj_double_faced_names():
+    ed = Edition("73831", "Extras: Outlaws of Thunder Junction", "TOTJ")
+    toks, _ = parse_printings((FIX / "printings_totj.html").read_text(), ed)
+    names = {(t.number, t.name) for t in toks}
+    assert ("17", "Token: Meteorite") in names
+    assert ("56", "Mercenary // Token: Meteorite") in names
