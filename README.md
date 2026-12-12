@@ -78,10 +78,10 @@ Same three screens and flow as mtg-collection:
   (creatures, artifacts, double-sided, emblems, art cards, other) in place of
   mtg-collection's colour pips. Rows are in collector-number order and show
   the printed face numbers (e.g. `#1 / #7`) where Deckbox has them. Tap a row
-  for the card image; on a double-sided token, tap the image (or Flip, or
-  press F) to see the back. If an image won't load, a text card with both
+  for the card image; a double-sided token shows its front and back side by
+  side. If an image won't load, a text card with both
   faces shows instead, with a link to the token on Deckbox.
-  Desktop keys match: ↑/↓ move, ←/→ or 0–9 set the count, Enter image, F flip,
+  Desktop keys match: ↑/↓ move, ←/→ or 0–9 set the count, Enter image,
   `[`/`]` switch set.
 - **Export** (`src/views/exportView.ts`): per-set summary and the Deckbox CSV.
 
