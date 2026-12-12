@@ -1008,3 +1008,51 @@ button,
 .token-card-printed {
   color: #e6c35c;
 }
+
+/* Image preview: tap the image (or Flip) to turn a double-sided token over. */
+.image-modal-img {
+  pointer-events: auto;
+  width: min(320px, 80vw);
+  max-height: 62vh;
+  object-fit: contain;
+  cursor: pointer;
+}
+
+.image-modal-img[hidden],
+.token-card[hidden] {
+  display: none;
+}
+
+.preview-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.preview-sub {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #9aa0b4;
+}
+
+.token-card-link-inline {
+  pointer-events: auto;
+  color: #7eb8f7;
+  text-decoration: none;
+}
+
+.flip-btn {
+  pointer-events: auto;
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 16px;
+  border: 1px solid #357abd;
+  background: #16213e;
+  color: #7eb8f7;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}

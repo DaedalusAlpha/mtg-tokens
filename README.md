@@ -48,6 +48,12 @@ Commit the updated `public/catalog.json`. Re-run it when a new set comes out.
 > it's the numbers printed on each face, e.g. `#1 / #7` for Spirit //
 > Powerstone (Deckbox #13). The app shows it; the CSV keeps Deckbox's own
 > number, since that's what Deckbox matches on import.
+>
+> Each token also has Deckbox **image ids**: `imageId` (front, from the set
+> page) and, for double-sided tokens, `backImageId` (from the token's own
+> page, one extra request per double-sided token, about 2 hours for all of
+> them the first time; cached after that). Images load in the browser from
+> `https://s.deckbox.org/system/images/mtg/cards/<id>.jpg`.
 
 ## Run the app
 
@@ -72,13 +78,15 @@ Same three screens and flow as mtg-collection:
   (creatures, artifacts, double-sided, emblems, art cards, other) in place of
   mtg-collection's colour pips. Rows are in collector-number order and show
   the printed face numbers (e.g. `#1 / #7`) where Deckbox has them. Tap a row
-  for a details card with both faces and a link to the token on Deckbox.
-  Desktop keys match: ↑/↓ move, ←/→ or 0–9 set the count, Enter details,
+  for the card image; on a double-sided token, tap the image (or Flip, or
+  press F) to see the back. If an image won't load, a text card with both
+  faces shows instead, with a link to the token on Deckbox.
+  Desktop keys match: ↑/↓ move, ←/→ or 0–9 set the count, Enter image, F flip,
   `[`/`]` switch set.
 - **Export** (`src/views/exportView.ts`): per-set summary and the Deckbox CSV.
 
 What's different from mtg-collection, because Deckbox's catalog doesn't have
-it: no card images, prices or colours, and no Manabox export (Manabox needs
+it: no prices or colours, and no Manabox export (Manabox needs
 Scryfall IDs). Both finishes are always offered, since Deckbox doesn't say
 which tokens were printed in foil.
 

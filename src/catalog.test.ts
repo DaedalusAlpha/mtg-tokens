@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSets, buildVariants, deckboxUrl, printingNoteLabel, setGroup, tokenKind, tokensForSet } from "./catalog.ts";
+import { buildSets, buildVariants, deckboxUrl, imageUrl, printingNoteLabel, setGroup, tokenKind, tokensForSet } from "./catalog.ts";
 import { searchSets } from "./search.ts";
 import type { Token } from "./types.ts";
 import { badgeText } from "./views/setBadge.ts";
@@ -89,5 +89,13 @@ describe("printingNoteLabel", () => {
     expect(printingNoteLabel("#1 / #7")).toBe("Printed");
     expect(printingNoteLabel("9 OTJ / 20 OTJ")).toBe("Printed");
     expect(printingNoteLabel("KR Promo")).toBe("Note");
+  });
+});
+
+describe("imageUrl", () => {
+  it("builds Deckbox image URLs and ignores missing ids", () => {
+    expect(imageUrl("2033730")).toBe("https://s.deckbox.org/system/images/mtg/cards/2033730.jpg");
+    expect(imageUrl("")).toBeNull();
+    expect(imageUrl(undefined)).toBeNull();
   });
 });

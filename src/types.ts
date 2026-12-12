@@ -13,6 +13,10 @@ export interface Token {
    * ("KR Promo"). Empty or missing when Deckbox has none.
    */
   printingNote?: string;
+  /** Deckbox image id of the front face; see imageUrl() in catalog.ts. */
+  imageId?: string;
+  /** Deckbox image id of the back face of a double-sided token. */
+  backImageId?: string;
 }
 
 export interface Catalog {
