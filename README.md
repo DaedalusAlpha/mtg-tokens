@@ -90,7 +90,17 @@ lists any rows it couldn't match after the import.
 
 ## Deploy
 
-`.github/workflows/deploy.yml` builds the app and publishes it to GitHub
-Pages. It only runs manually for now, because Pages on a private repo needs a
-paid GitHub plan. If you make the repo public, turn on Settings → Pages →
-Source: GitHub Actions, and add the `push` trigger back to the workflow.
+`.github/workflows/deploy.yml` tests, builds and publishes the app to GitHub
+Pages, like mtg-collection. The site will be at
+https://daedalusalpha.github.io/mtg-tokens/.
+
+GitHub Pages on a private repo needs a paid plan (and the site is public even
+then), so one-time setup is:
+
+1. Either make the repo public (Settings → General → Danger Zone → Change
+   visibility), or have GitHub Pro.
+2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+3. Actions → Deploy to GitHub Pages → **Run workflow** on `main`.
+
+After that, every push to `main` redeploys while the repo is public. While
+it's private, pushes skip the deploy and only a manual run publishes.
