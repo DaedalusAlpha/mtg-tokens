@@ -12,10 +12,12 @@ Two pieces:
 
 1. **`scripts/build_catalog.py`** reads every `Extras:` edition from
    Deckbox's editions page and writes `public/catalog.json`.
-2. **The web app** (Vite + TypeScript, phone-first) loads that catalog. You
-   search, tap `+` for each token you own (regular or foil), and export a
-   Deckbox import CSV. Counts are kept in `localStorage`, so a reload won't
-   lose them.
+2. **The web app** (Vite + TypeScript, phone-first) works like the
+   [MTG Checklist Builder](https://github.com/DaedalusAlpha/mtg-collection),
+   but reads that catalog instead of Scryfall. Pick token sets, fill in a
+   per-set checklist (regular and foil rows, `+`/`−` steppers), review, and
+   export a Deckbox import CSV. Counts and selected sets are kept in
+   `localStorage`, so a reload won't lose them.
 
 Later on: work out which tokens your built decks need.
 
@@ -51,6 +53,33 @@ python -m pytest -q     # catalog script tests
 npm run build
 ```
 
+## How the app is laid out
+
+Same three screens and flow as mtg-collection:
+
+- **Set picker** (`src/views/setPicker.ts`): every Deckbox `Extras:` edition,
+  newest first, with chips for Main sets / Commander / Art Series / Secret
+  Lair / Promos. Search matches set names and codes, and also token names,
+  so typing `powerstone` lists every set that has one.
+- **Checklist** (`src/views/checklist.ts`): a set switcher across the sets
+  you picked, foil / non-foil / "with counts" chips, and kind chips
+  (creatures, artifacts, double-sided, emblems, art cards, other) in place of
+  mtg-collection's colour pips. Rows are in collector-number order. Tap a row
+  for a details card with both faces and a link to the token on Deckbox.
+  Desktop keys match: ↑/↓ move, ←/→ or 0–9 set the count, Enter details,
+  `[`/`]` switch set.
+- **Export** (`src/views/exportView.ts`): per-set summary and the Deckbox CSV.
+
+What's different from mtg-collection, because Deckbox's catalog doesn't have
+it: no card images, prices or colours, and no Manabox export (Manabox needs
+Scryfall IDs). Both finishes are always offered, since Deckbox doesn't say
+which tokens were printed in foil.
+
+Data flow: `src/catalog.ts` loads `catalog.json` and builds sets and rows,
+`src/state.ts` holds app state, `src/storage.ts` persists it (and moves over
+counts saved by the earlier search-only version), `src/csv.ts` writes the
+CSV.
+
 ## Import into Deckbox
 
 Export the CSV from the app, then in Deckbox go to your Inventory, choose
@@ -61,7 +90,17 @@ lists any rows it couldn't match after the import.
 
 ## Deploy
 
-`.github/workflows/deploy.yml` builds the app and publishes it to GitHub
-Pages. It only runs manually for now, because Pages on a private repo needs a
-paid GitHub plan. If you make the repo public, turn on Settings → Pages →
-Source: GitHub Actions, and add the `push` trigger back to the workflow.
+`.github/workflows/deploy.yml` tests, builds and publishes the app to GitHub
+Pages, like mtg-collection. The site will be at
+https://daedalusalpha.github.io/mtg-tokens/.
+
+GitHub Pages on a private repo needs a paid plan (and the site is public even
+then), so one-time setup is:
+
+1. Either make the repo public (Settings → General → Danger Zone → Change
+   visibility), or have GitHub Pro.
+2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+3. Actions → Deploy to GitHub Pages → **Run workflow** on `main`.
+
+After that, every push to `main` redeploys while the repo is public. While
+it's private, pushes skip the deploy and only a manual run publishes.

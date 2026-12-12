@@ -14,7 +14,43 @@ export interface Catalog {
   tokens: Token[];
 }
 
-/** Owned counts keyed by `${printingId}|${foil ? "F" : "N"}`. */
-export type Counts = Record<string, number>;
+/** Which kind of Extras edition a set is, for the set picker's chips. */
+export type SetGroup = "main" | "commander" | "art" | "secret-lair" | "promo";
 
-export const countKey = (t: Token, foil: boolean) => `${t.printingId}|${foil ? "F" : "N"}`;
+/** One Deckbox "Extras:" edition, built from the catalog. */
+export interface TokenSet {
+  code: string;
+  /** Deckbox's edition string, e.g. "Extras: The Brothers' War". */
+  edition: string;
+  /** Edition without the "Extras: " prefix, for display. */
+  name: string;
+  group: SetGroup;
+  tokenCount: number;
+  dfcCount: number;
+  /** Catalog order, which is Deckbox's editions-page order (newest first). */
+  order: number;
+}
+
+/** What a token is, used for the row stripe and the checklist's kind filter. */
+export type TokenKind = "dfc" | "creature" | "artifact" | "emblem" | "art" | "other";
+
+export const KIND_FILTER_KEYS: TokenKind[] = ["creature", "artifact", "dfc", "emblem", "art", "other"];
+
+/** A checklist row: one finish (regular or foil) of one token. */
+export interface RowVariant {
+  /** Stable across catalog rebuilds: `${printingId}-n` or `${printingId}-f`. */
+  key: string;
+  tokenIndex: number;
+  foil: boolean;
+}
+
+export type FoilFilter = "all" | "foil" | "nonfoil";
+
+export interface ChecklistFilters {
+  foilFilter: FoilFilter;
+  countedOnly: boolean;
+  kindFilters: Record<TokenKind, boolean>;
+}
+
+/** setCode -> variantKey -> quantity */
+export type CountsStore = Record<string, Record<string, number>>;
