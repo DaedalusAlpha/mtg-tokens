@@ -19,6 +19,14 @@ Two pieces:
    export a Deckbox import CSV. Counts and selected sets are kept in
    `localStorage`, so a reload won't lose them.
 
+   Or switch to **By name** to log tokens that aren't sorted by set: type a
+   name ("Soldier") and every printing across all sets shows up, newest set
+   first, with its picture, set and printed number. Add a set-name word, code
+   or number to narrow it ("soldier 2021", "treasure 14"). Only one-sided
+   tokens show unless **Double-sided too** is on. Counts land in the same
+   store as the checklists, so Export includes them even for sets you never
+   picked.
+
 Later on: work out which tokens your built decks need.
 
 ## Build the catalog

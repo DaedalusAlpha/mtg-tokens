@@ -5,6 +5,7 @@ import { searchSets, type SetMatch } from "../search.ts";
 import type { AppState } from "../state.ts";
 import { loadSetGroupFilter, saveSetGroupFilter } from "../storage.ts";
 import type { SetGroup, TokenSet } from "../types.ts";
+import { bindModeSwitch, modeSwitchHtml } from "./modeSwitch.ts";
 import { setBadgeHtml } from "./setBadge.ts";
 
 let searchQuery = "";
@@ -22,6 +23,7 @@ export function renderSetPicker(root: HTMLElement, app: AppState): void {
           <h1>New Token Checklist</h1>
           ${hasProgress ? `<button type="button" class="reset-link" id="reset-btn">Reset</button>` : ""}
         </div>
+        ${modeSwitchHtml("set")}
         <p class="subtitle">Pick the Deckbox token sets you want to log</p>
         <div class="search-box">
           ${searchIconSvg()}
@@ -133,6 +135,8 @@ export function renderSetPicker(root: HTMLElement, app: AppState): void {
   });
 
   buildBtn.addEventListener("click", () => app.goToChecklist());
+
+  bindModeSwitch(root, app);
 
   selectAllBtn.addEventListener("click", () => app.toggleSetsSelection(shownCodes));
 

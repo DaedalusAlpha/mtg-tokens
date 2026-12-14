@@ -18,7 +18,7 @@ import type {
   TokenSet,
 } from "./types.ts";
 
-export type ViewName = "picker" | "checklist" | "export";
+export type ViewName = "picker" | "checklist" | "search" | "export";
 
 export interface SetTokenData {
   tokens: Token[];
@@ -53,6 +53,8 @@ export class AppState {
 
   expandedExportSets: Record<string, boolean> = {};
   exportDone = false;
+  /** Where Export's back button goes: the checklist or search-by-name. */
+  exportReturnView: "checklist" | "search" = "checklist";
 
   private renderFn: () => void = () => {};
 
@@ -137,7 +139,19 @@ export class AppState {
     this.update();
   }
 
-  goToExport(): void {
+  goToSearch(): void {
+    this.view = "search";
+    this.update();
+  }
+
+  /** Leave Export the way you came in. */
+  leaveExport(): void {
+    if (this.exportReturnView === "search") this.goToSearch();
+    else this.goToChecklist();
+  }
+
+  goToExport(from: "checklist" | "search" = "checklist"): void {
+    this.exportReturnView = from;
     this.view = "export";
     this.exportDone = false;
     this.update();
@@ -166,14 +180,26 @@ export class AppState {
     return total;
   }
 
-  setCount(setCode: string, variantKey: string, value: number): void {
+  /** Pass render: false when the caller updates the screen itself (search-by-name does, to keep its scroll and images). */
+  setCount(setCode: string, variantKey: string, value: number, render = true): void {
     const clamped = Math.max(0, value);
     if (!this.counts[setCode]) this.counts[setCode] = {};
     if (clamped === 0) delete this.counts[setCode][variantKey];
     else this.counts[setCode][variantKey] = clamped;
     if (Object.keys(this.counts[setCode]).length === 0) delete this.counts[setCode];
     saveCounts(this.counts);
-    this.update();
+    if (render) this.update();
+  }
+
+  /**
+   * Sets to export: the selected sets first, then any other set with counts
+   * (search-by-name logs tokens from sets that were never picked), in catalog order.
+   */
+  exportSetCodes(): string[] {
+    const codes = [...this.selectedSetCodes];
+    const extra = new Set(Object.keys(this.counts).filter((c) => !codes.includes(c) && this.hasAnyCounts(c)));
+    for (const s of this.allSets) if (extra.has(s.code)) codes.push(s.code);
+    return codes;
   }
 
   hasAnyCounts(setCode: string): boolean {
