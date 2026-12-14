@@ -13,20 +13,20 @@ interface SetSummary {
 }
 
 export function renderExport(root: HTMLElement, app: AppState): void {
-  const perSet = app.catalogStatus === "loaded" ? app.selectedSetCodes.map((code) => buildSetSummary(app, code)) : [];
+  const perSet = app.catalogStatus === "loaded" ? app.exportSetCodes().map((code) => buildSetSummary(app, code)) : [];
   const withCounts = perSet.filter((s) => s.count > 0);
   const totalCards = withCounts.reduce((sum, s) => sum + s.count, 0);
 
   if (totalCards === 0) {
     // Nothing logged yet — an empty export screen isn't useful, go back.
-    app.goToChecklist();
+    app.leaveExport();
     return;
   }
 
   root.innerHTML = `
     <div class="screen">
       <header class="header-row">
-        <button class="icon-btn" id="back-btn" aria-label="Back to checklist">${chevronLeftSvg()}</button>
+        <button class="icon-btn" id="back-btn" aria-label="Back">${chevronLeftSvg()}</button>
         <h1>Export</h1>
       </header>
       <p class="subtitle indent">Ready to import into Deckbox</p>
@@ -53,7 +53,7 @@ export function renderExport(root: HTMLElement, app: AppState): void {
     </div>
   `;
 
-  root.querySelector("#back-btn")!.addEventListener("click", () => app.goToChecklist());
+  root.querySelector("#back-btn")!.addEventListener("click", () => app.leaveExport());
 
   root.querySelectorAll<HTMLElement>("[data-set-toggle]").forEach((el) => {
     el.addEventListener("click", () => app.toggleExportExpanded(el.dataset.setToggle!));

@@ -2,6 +2,7 @@ import "./style.css";
 import { AppState } from "./state.ts";
 import { renderChecklist } from "./views/checklist.ts";
 import { renderExport } from "./views/exportView.ts";
+import { renderNameSearch } from "./views/nameSearchView.ts";
 import { renderSetPicker } from "./views/setPicker.ts";
 
 const rootEl = document.getElementById("app");
@@ -17,6 +18,9 @@ function render(): void {
       break;
     case "checklist":
       renderChecklist(root, app);
+      break;
+    case "search":
+      renderNameSearch(root, app);
       break;
     case "export":
       renderExport(root, app);
